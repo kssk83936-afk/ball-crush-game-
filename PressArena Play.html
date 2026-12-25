@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PressArena 3D</title>
+<meta name="claude:search" content="PressArena 3D is a physics toy game where a purple hydraulic press crushes red balls in a circular arena. Players change the seed, machine, balls, arena, backdrop, text and sound, and record clips.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=Exo+2:wght@500;700&display=swap">
+<style>
+/* Every color lives here; nothing below uses a literal color. */
+:root{
+--bg:#2a0a66;--header:#17063d;--banner:#40109a;--panel:#1a0b45;--arena:#22144a;--line:#5b16c9;--grid:#6a35c2;
+--text:#ffffff;--muted:#c9b8f5;--accent:#c235ff;--button:#8a3cf0;--button-dark:#4c168f;
+--orange:#ff8a1f;--orange-dark:#c44e0c;--coin:#ffd12e;--coin-edge:#e09a00;--alert:#ff2d5a;--blue:#1fb6ff;
+--ring:#d02cff;--ring-side:#4a12a8;--press:#a47cff;--press-side:#4e2e9e;--steel:#eceaf7;--steel-dark:#676087;
+--ball:#ee1b2d;--ball-light:#ff9a93;--ball-dark:#7d0414;--shadow:#08021c;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--text);font:500 14px "Exo 2",system-ui,sans-serif}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+#app{max-width:470px;height:100%;margin:auto;display:flex;flex-direction:column;position:relative;
+background:linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 22px,linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/22px 100%,var(--bg)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:2px solid var(--line);background:var(--panel);border-radius:12px;min-height:44px;font-family:"Russo One",sans-serif}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--coin)}
+header,#banner,#bar,#stats{display:flex;align-items:center;gap:8px;padding:6px 10px}
+header{background:var(--header)}
+.logo{width:42px;height:42px}
+h1{font:24px "Russo One",sans-serif;flex:1;line-height:1}
+h1 b{color:var(--accent);font-weight:400}
+h1 small{display:block;font:500 12px "Exo 2",sans-serif;color:var(--muted);margin-top:3px}
+#menu{width:50px;height:50px;background:var(--button);border-bottom:5px solid var(--button-dark);position:relative;font-size:24px}
+#menu::after{content:"";position:absolute;top:-6px;right:-6px;width:13px;height:13px;border-radius:50%;background:var(--alert)}
+#banner{background:var(--banner);justify-content:space-between}
+.hot{background:var(--orange);border-color:var(--orange);border-bottom:4px solid var(--orange-dark);padding:0 16px}
+#bar button{min-width:44px}
+#seed{flex:1;min-width:0;width:100%;text-align:center;background:var(--panel);border:2px solid var(--line);border-radius:12px;height:44px;font-family:"Russo One",sans-serif;font-size:17px}
+#plan{padding:0 10px;white-space:nowrap}
+#plan::before{content:"";display:inline-block;width:18px;height:18px;border-radius:50%;background:var(--coin);border:3px solid var(--coin-edge);vertical-align:-4px;margin-right:6px}
+#stats{justify-content:space-around;font-family:"Russo One",sans-serif}
+#stats span{background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:4px 16px}
+#stage{flex:1;min-height:0;margin:0 30px 8px;background:var(--arena);border:2px solid var(--line);border-radius:18px;position:relative;overflow:hidden}
+canvas{width:100%;height:100%;object-fit:contain;display:block}
+.round{position:absolute;bottom:10px;width:46px;height:46px;border-radius:50%}
+nav{display:flex;background:var(--header);border-top:2px solid var(--line)}
+nav button{flex:auto;border:0;border-radius:0;background:none;font-size:10px;padding:6px 2px;color:var(--muted)}
+nav button i{display:block;font:22px/28px system-ui;font-style:normal}
+nav button[aria-pressed=true]{color:var(--text);background:var(--banner)}
+#sheet{position:absolute;left:0;right:0;bottom:62px;max-height:55%;overflow:auto;background:var(--header);border:2px solid var(--accent);border-radius:18px 18px 0 0;padding:14px;display:grid;gap:10px}
+#sheet[hidden]{display:none}
+#sheet label{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#sheet input[type=text],#sheet select{background:var(--panel);border:2px solid var(--line);border-radius:8px;padding:6px;width:60%}
+input[type=range]{width:60%;accent-color:var(--accent)}
+video{width:100%;max-height:220px}
+#press:has(#auto[aria-pressed=true]) button:not(#make,#auto){display:none}
+#gate{z-index:30;justify-content:center}
+#make{grid-column:span 2}#press{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:0 6px 6px}#press button{font-size:11px;padding:2px}#press [aria-pressed=true]{background:var(--button)}
+#sheet input[type=email]{background:var(--panel);border:2px solid var(--line);border-radius:8px;padding:10px;width:65%}
+.full{position:fixed;inset:0;z-index:20;overflow:auto;display:flex;flex-direction:column;gap:14px;padding:calc(24px + env(safe-area-inset-top,0px)) 18px 24px;background:var(--bg);text-align:center}
+.full>*{width:100%;max-width:430px;margin:0 auto;flex:none}
+.full[hidden]{display:none}
+.full h2{font:30px "Russo One",sans-serif}
+.full button{min-height:56px;border-color:var(--accent);box-shadow:0 0 14px var(--accent)}
+.full .hot{border-color:var(--orange-dark);box-shadow:0 0 14px var(--orange)}
+.full label{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.full input[type=number]{width:80px;background:var(--panel);border:2px solid var(--line);border-radius:8px;padding:6px}
+.full input[type=checkbox]{width:28px;height:28px;accent-color:var(--accent)}
+.full input[type=range]{width:100%}
+progress{width:100%;height:18px;accent-color:var(--accent)}
+#sheet video{max-height:260px}
+@media(max-width:430px){#bar{gap:4px;padding:6px 4px}#bar button{min-width:38px;padding:0}#bar #plan{padding:0 5px}#seed{font-size:13px}.hot{padding:0 10px;white-space:nowrap}#banner{font-size:12px}#stage{margin:0 8px 6px}}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+<svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path fill="var(--accent)" d="M2 14l11-6 11 6v13l-11 6-11-6z"/><path fill="var(--orange)" d="M22 5l8-4 8 4v9l-8 4-8-4z"/><path fill="var(--blue)" d="M22 23l8-4 8 4v10l-8 5-8-5z"/></svg>
+<h1>PressArena <b>3D</b><small>Play • Crush • Enjoy</small></h1>
+<button id="menu" aria-label="Menu">≡</button>
+</header>
+<div id="banner"><img id="avatar" alt="Your Google profile picture" width="32" height="32" style="border-radius:50%" referrerpolicy="no-referrer" hidden><span id="hello" style="flex:1"></span><button class="hot" id="sign">LOG OUT</button></div>
+<div id="bar">
+<button id="play" aria-label="Play or pause">▶</button><button id="reset" aria-label="Reset">↺</button><button id="shuffle" aria-label="Shuffle">⤨</button>
+<input id="seed" inputmode="numeric" aria-label="Random seed" value="1966709836">
+<button id="plan">FREE</button><button class="hot" id="save" aria-label="Save picture">⤓</button>
+</div>
+<div id="stats"><span id="count"></span><span id="time">0:00</span><span id="fps">0 FPS</span></div>
+<div id="stage"><canvas id="c" width="750" height="930"></canvas>
+<button class="round" id="hide" style="left:10px" aria-label="Show or hide controls">👁</button>
+<button class="round" id="mute" style="right:10px" aria-label="Mute">🔊</button></div>
+<div id="press"><button class="hot" id="make">CREATE VIDEO</button><button id="down">Press Down</button><button id="up">Press Up</button><button id="auto" aria-pressed="true">Mode: Auto</button><button id="once">Full Cycle</button><button id="preset">Reset Press</button></div>
+<div id="sheet" hidden></div>
+<section id="gate" class="full"><h2>PressArena 3D</h2><p>Enter your Gmail ID to start the game.</p><input type="email" id="gmail" aria-label="Gmail ID" placeholder="yourname@gmail.com" autocomplete="email" style="background:var(--panel);border:2px solid var(--accent);border-radius:12px;padding:14px;font-size:16px"><button class="hot" id="enter">Continue</button><p id="gatemsg" aria-live="polite"></p><small>Your ID is not verified and stays on this device. No password is asked.</small></section>
+<section id="home" class="full"><h2>MAKE SATISFYING PHYSICS VIDEOS</h2><p>Pick a setup. Tweak it live. Render it for Reels and Shorts.</p>
+<button class="hot" id="demo">▶ TRY THE DEMO LAB NOW</button><button id="create">START CREATING</button><button id="showroom">VISIT THE SHOWROOM</button><div id="presets" hidden style="display:none"></div></section>
+<section id="render" class="full" hidden></section>
+<nav></nav>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.js"></script>
+<script>
+const $=s=>document.querySelector(s),C=$('#c'),g=C.getContext('2d'),css=getComputedStyle(document.documentElement),col=n=>css.getPropertyValue('--'+n).trim();
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const set=Object.assign({speed:2.5,travel:110,balls:0,size:18,radius:345,backdrop:'Plain',text:'',volume:.5,gravity:500,plate:200,power:2,maxin:1,feed:0},load('pa-set5',{}));
+let user='',wallet=load('pa-wallet',{n:0,day:''}),balls=[],bits=[],run=false,t=0,crushed=0,gap=110,muted=false,ac,rec,clip,dl;
+const CX=375,CY=465;
+function rng(a){return()=>{a=a+0x6D2B79F5|0;let x=Math.imul(a^a>>>15,1|a);x=x+Math.imul(x^x>>>7,61|x)^x;return((x^x>>>14)>>>0)/4294967296}}
+let rad=22,sprite,boom=0,fed=0,seeded,events=null;
+function reset(){
+ const r=seeded=rng(Number($('#seed').value)||1),R=set.radius;balls=[];bits=[];t=crushed=0;
+ set.balls=Math.max(0,Math.min(100,Math.round(set.balls)||0));
+ rad=Math.min(set.size,set.feed?16:Math.floor(Math.sqrt(.2*R*R/set.balls)));boom=0;fed=0;press={p:0,dir:0,once:false,pending:false,cool:.3};shake=0;cap=Math.max(set.balls+10,Math.min(200,Math.floor(.45*R*R/(rad*rad))));
+ for(let i=0;i<set.balls;i++){let x,y,k=0;
+  do{const d=Math.sqrt(r())*(R-rad),q=r()*6.2832;x=CX+Math.cos(q)*d;y=CY+Math.sin(q)*d}
+  while(++k<500&&((Math.abs(x-CX)<set.plate/2+rad&&y>100)||balls.some(b=>Math.hypot(b.x-x,b.y-y)<2*rad)));
+  const a=r()*6.2832,v=150+r()*130;balls.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v})}
+ sprite=document.createElement('canvas');sprite.width=sprite.height=rad*2;
+ const c=sprite.getContext('2d'),m=c.createRadialGradient(rad*.67,rad*.67,1,rad,rad,rad);
+ m.addColorStop(0,col('ball-light'));m.addColorStop(.35,col('ball'));m.addColorStop(1,col('ball-dark'));
+ c.fillStyle=m;c.beginPath();c.arc(rad,rad,rad,0,7);c.fill();
+ stats()}
+function collide(){
+ for(let i=0;i<balls.length;i++)for(let j=i+1;j<balls.length;j++){
+  const a=balls[i],b=balls[j];if(a.cap||a.load||b.cap||b.load)continue;const dx=b.x-a.x,dy=b.y-a.y,q=dx*dx+dy*dy;
+  if(q>=4*rad*rad||!q)continue;
+  const d=Math.sqrt(q),nx=dx/d,ny=dy/d,p=rad-d/2,v=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
+  a.x-=nx*p;a.y-=ny*p;b.x+=nx*p;b.y+=ny*p;
+  if(v<0){a.vx+=v*nx;a.vy+=v*ny;b.vx-=v*nx;b.vy-=v*ny}}}
+function beep(f){if(events){if(!events.length||t-events.at(-1)[0]>.05)events.push([t,f]);return}if(muted||!set.volume)return;ac=ac||new AudioContext();const o=ac.createOscillator(),v=ac.createGain();o.frequency.setValueAtTime(f*(f<150?2:1),ac.currentTime);o.frequency.exponentialRampToValueAtTime(f/2,ac.currentTime+.12);o.type=f<150?'sawtooth':'sine';v.gain.setValueAtTime(set.volume*.2,ac.currentTime);v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.12);o.connect(v).connect(ac.destination);o.start();o.stop(ac.currentTime+.13)}
+const BED=560,pb=()=>336+224*press.p;
+let press={p:0,dir:0,once:false,pending:false,cool:0},auto=true,shake=0,cap=200;
+const burst=(x,y)=>{for(let i=0;i<set.power*8;i++)bits.push({x,y,vx:Math.cos(i*2.4)*(90+i*9),vy:Math.sin(i*2.4)*(90+i*9),l:.45})};
+function spawn3(){for(let i=0;i<3;i++){const side=i<2?i*2-1:seeded()<.5?-1:1,v=150+set.power*110;
+  balls.push({x:CX+side*rad*1.2,y:BED-rad-(i==2?rad*2.3:0),vx:side*v*(i==2?.75:1),vy:i==2?-set.power*70:0,out:true})}}
+function hit(b,[x,y,w,h]){
+ const r=rad;let px=Math.max(x,Math.min(b.x,x+w)),py=Math.max(y,Math.min(b.y,y+h)),dx=b.x-px,dy=b.y-py,d=Math.hypot(dx,dy);
+ if(d>=r)return false;
+ if(!d){const e=[[b.x-x,-1,0],[x+w-b.x,1,0],[b.y-y,0,-1],[y+h-b.y,0,1]].sort((a,c)=>a[0]-c[0])[0];dx=e[1];dy=e[2];b.x+=dx*(e[0]+r);b.y+=dy*(e[0]+r)}
+ else{dx/=d;dy/=d;b.x+=dx*(r-d);b.y+=dy*(r-d)}
+ const v=b.vx*dx+b.vy*dy;if(v<0){b.vx-=2*v*dx;b.vy-=2*v*dy}return true}
+function step(dt){
+ t+=dt;shake=Math.max(0,shake-dt*40);const R=set.radius,w=set.plate;
+ if(set.feed&&!boom){fed+=set.feed*dt;while(fed>=1){fed--;const side=seeded()<.5?-1:1;balls.push({x:CX+side*(110+seeded()*90),y:CY-180,vx:side*seeded()*200,vy:120})}}
+ for(const b of balls)if(!b.cap&&!b.load){if(!b.out)b.vy+=set.gravity*dt;b.x+=b.vx*dt;b.y+=b.vy*dt}
+ collide();
+ const top=pb()-36;let held=balls.find(b=>b.cap);
+ for(const b of balls){
+  if(b.cap)continue;
+  if(b.load){const dx=CX-b.x,dy=BED-rad-b.y,d=Math.hypot(dx,dy),m=500*dt;if(d<=m){b.x=CX;b.y=BED-rad;b.load=false;b.cap=true}else{b.x+=dx/d*m;b.y+=dy/d*m}continue}
+  if(b.out){if(Math.abs(b.x-CX)>w/2+rad)b.out=false}
+  else if(!boom){hit(b,[CX-65,112,130,138]);if(press.dir==1&&held&&BED-pb()<2*rad+4&&Math.abs(b.x-CX)<w/2&&b.y>top&&b.y<BED){b.cap=true;b.vx=b.vy=0;b.y=BED-rad;continue}
+   hit(b,[CX-w/2,top,w,36]);hit(b,[CX-w/2,BED,w,40])}
+  const dx=b.x-CX,dy=b.y-CY,d=Math.hypot(dx,dy);
+  if(!boom&&d>R-rad){const nx=dx/d,ny=dy/d,v=b.vx*nx+b.vy*ny;b.x=CX+nx*(R-rad);b.y=CY+ny*(R-rad);if(v>0){b.vx-=2*v*nx;b.vy-=2*v*ny}}}
+ const coming=balls.some(b=>b.load);press.cool-=dt;
+ if(!press.p&&!press.dir&&!press.pending&&!held&&!coming&&press.cool<=0&&!boom){const cols=Math.max(1,Math.floor(w/(2*rad))),room=cols*Math.max(1,Math.floor(224/(2*rad))),n=Math.min(room,1+Math.floor(seeded()*set.maxin));
+  for(let i=0;i<n;i++){const row=Math.floor(i/cols),inRow=Math.min(cols,n-row*cols);balls.push({x:CX+(i%cols-(inRow-1)/2)*2*rad,y:BED-rad-row*2*rad,vx:0,vy:0,cap:true})}press.cool=.15;burst(CX,BED-rad);beep(880)}
+ if(!press.dir&&held&&!press.p&&press.cool<=0&&(auto||press.once))press.dir=1;
+ if(!press.dir&&press.p&&auto)press.dir=-1;
+ if(press.dir){press.p=Math.max(0,Math.min(1,press.p+press.dir*dt*set.speed*1.4));
+  if(press.p==1&&press.dir==1){press.dir=auto||press.once?-1:0;
+   if(held){const n=balls.filter(b=>b.cap).length;balls=balls.filter(b=>!b.cap);crushed+=n;press.pending=3*n;press.wait=0;shake=set.power*5;burst(CX,BED-6);beep(110)}}
+  else if(!press.p){press.dir=0;press.once=false}}
+ press.wait-=dt;if(press.pending&&press.wait<=0){for(let k=0;k<2&&press.pending;k++){const i=--press.pending,side=i%2?1:-1,a=(8+i*23%65)*Math.PI/180,v=300+set.power*100;
+  balls.push({x:CX+side*(w/2+rad+2),y:BED-rad,vx:side*Math.cos(a)*v,vy:-Math.sin(a)*v})}press.wait=.03;press.cool=.2;beep(440)}
+ if(!boom&&balls.length>=cap){boom=t;press.pending=0;beep(60);balls.forEach(b=>{const a=Math.atan2(b.y-CY,b.x-CX);b.cap=b.load=false;b.vx=Math.cos(a)*900;b.vy=Math.sin(a)*900})}
+ bits=bits.filter(q=>(q.x+=q.vx*dt,q.y+=q.vy*dt,(q.l-=dt)>0));
+ if(boom&&t-boom>4){boom=0;balls=[];press.cool=.5}
+ if(boom)balls=balls.filter(b=>Math.hypot(b.x-CX,b.y-CY)<700)}
+function box([x,y,w,h],top,side){g.fillStyle=col(side);g.fillRect(x,y+18,w,h);g.fillStyle=col(top);g.fillRect(x,y,w,h)}
+function draw(){
+ g.fillStyle=col('arena');g.fillRect(0,0,750,930);
+ g.strokeStyle=col('line');g.lineWidth=2;
+ if(set.backdrop=='Grid')for(let i=0;i<950;i+=50){g.strokeRect(i,0,0,930);g.strokeRect(0,i,750,0)}
+ if(set.backdrop=='Rings')for(let i=60;i<700;i+=60){g.beginPath();g.arc(CX,CY,i,0,7);g.stroke()}
+ if(!boom)for(const[c,y,w]of[['shadow',30,22],['ring-side',16,18],['ring',0,10]]){g.strokeStyle=col(c);g.lineWidth=w;g.beginPath();g.arc(CX,CY+y,set.radius+5,0,7);g.stroke()}
+ const w=set.plate,L=CX-w/2,bot=pb();g.save();if(shake)g.translate(Math.sin(t*90)*shake,0);
+ const metal=(x,y,wd,h)=>{const m=g.createLinearGradient(x,0,x+wd,0);m.addColorStop(0,col('steel-dark'));m.addColorStop(.35,col('steel'));m.addColorStop(1,col('steel-dark'));g.fillStyle=m;g.fillRect(x,y,wd,h)};
+ metal(CX-40,BED+30,80,CY+set.radius-BED-30);
+ metal(CX-28,230,56,bot-36-230+4);
+ box([CX-65,125,130,125],'press','press-side');box([CX-90,112,180,24],'press','press-side');
+ g.fillStyle=col('accent');g.fillRect(CX-8,235-85*press.p,16,85*press.p+4);
+ box([L,bot-36,w,36],'press','press-side');box([L,BED,w,40],'press','press-side');
+ g.restore();
+ g.globalAlpha=.45;g.fillStyle=col('shadow');for(const b of balls){g.beginPath();g.arc(b.x+4,b.y+16,rad,0,7);if(!b.cap)g.fill()}g.globalAlpha=1;
+ for(const b of balls){if(!b.cap){g.drawImage(sprite,b.x-rad,b.y-rad);continue}
+  const top=Math.min(...balls.filter(q=>q.cap).map(q=>q.y))-rad,k=Math.max(.1,Math.min(1,(BED-pb())/(BED-top))),h=2*rad*k,wd=2*rad*Math.min(1.5,1/Math.sqrt(k));g.drawImage(sprite,b.x-wd/2,BED-(BED-b.y)*k-h/2-rad*k,wd,h)}
+ g.fillStyle=col('ball');for(const p of bits)g.fillRect(p.x-5,p.y-5,10,10);
+ g.fillStyle=col('text');g.font='44px "Russo One",sans-serif';g.textAlign='center';g.fillText(set.text,CX,75,700)}
+function stats(){$('#count').textContent=balls.length+' BALLS';$('#time').textContent=Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')}
+let last=0,acc=0,frames=0,mark=0;
+function loop(now){
+ acc+=Math.min((now-last)/1000,.1);last=now;
+ if(busy){acc=0;requestAnimationFrame(loop);return}
+ while(acc>=1/120){if(run)step(1/120);acc-=1/120}
+ draw();frames++;
+ if(now-mark>500){$('#fps').textContent=(run?Math.round(frames*1000/(now-mark)):0)+' FPS';frames=0;mark=now}
+ stats();requestAnimationFrame(loop)}
+const sheet=$('#sheet');let open='';
+function show(name,html){open=open==name?'':name;sheet.hidden=!open;sheet.innerHTML=open?html:'';
+ document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t==open))}
+const tint=(l,k)=>`<label>${l}<input type="color" data-k="${k}" value="${set[k]||col(k)}"></label>`;
+for(const k of['ball','ring','arena'])if(set[k])document.documentElement.style.setProperty('--'+k,set[k]);
+const range=(l,k,a,b,s=1)=>`<label>${l} <output>${set[k]}</output><input type="range" data-k="${k}" min="${a}" max="${b}" step="${s}" value="${set[k]}"></label>`;
+const tabs={MACHINE:['⚙',()=>range('Press speed','speed',.3,5,.1)+range('Press power','power',1,3)+range('Plate width','plate',120,260,10)+range('Gravity','gravity',0,1200,100)],
+BALLS:['⚬⚬',()=>range('Max balls entering at once','maxin',1,15)+range('Starting balls','balls',0,100)+range('Size','size',10,32)+range('Ball stream per second','feed',0,20)+tint('Ball colour','ball')],
+ARENA:['◯',()=>range('Arena size','radius',290,355)+tint('Ring colour','ring')],
+BACKDROP:['▧',()=>`<label>Pattern<select data-k="backdrop">${['Plain','Grid','Rings'].map(o=>`<option${o==set.backdrop?' selected':''}>${o}</option>`).join('')}</select></label>`+tint('Background colour','arena')],
+TEXT:['T',()=>'<label>Caption<input type="text" data-k="text" maxlength="30"></label>'],
+SOUND:['🔊',()=>range('Volume','volume',0,1,.1)],
+VIDEOS:['▶',()=>'<button class="hot" id="record">Render a video</button><button id="pic">Save picture</button><div id="out">No videos yet.</div>']};
+for(const[n,[i]]of Object.entries(tabs)){const b=document.createElement('button');b.dataset.t=n;b.innerHTML=`<i>${i}</i>${n}`;b.onclick=()=>{show(n,tabs[n][1]());if(open=='TEXT')sheet.querySelector('input').value=set.text;if(open=='VIDEOS')showClip()};$('nav').append(b)}
+sheet.oninput=e=>{const k=e.target.dataset.k;if(!k)return;set[k]=e.target.type=='range'?+e.target.value:e.target.value;keep('pa-set5',set);const o=e.target.parentNode.querySelector('output');if(o)o.textContent=set[k];if(k=='balls'||k=='size'||k=='radius'||k=='feed'||k=='plate')reset();if(e.target.type=='color'){document.documentElement.style.setProperty('--'+k,set[k]);reset()}};
+function giveFile(name,blob){if(dl)dl.save({filename:name,data:blob}).catch(()=>{});else if(!window.claude){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}}
+window.claude?.use?.('downloads').then(d=>dl=d);
+let busy=false,cancel=false,video=null;const opt={len:22,end:false},R$=$('#render');
+const db=(mode,fn)=>new Promise(res=>{try{const o=indexedDB.open('pa-'+me.uid,1);o.onupgradeneeded=()=>o.result.createObjectStore('v',{autoIncrement:true});
+ o.onsuccess=()=>{const q=fn(o.result.transaction('v',mode).objectStore('v'));q.onsuccess=()=>res(q.result)};o.onerror=()=>res()}catch(e){res()}});
+let urls=[];const free=()=>{urls.forEach(URL.revokeObjectURL);urls=[]};
+const player=b=>{const v=document.createElement('video');v.controls=v.playsInline=true;v.src=URL.createObjectURL(b);urls.push(v.src);return v};
+const fname=b=>'pressarena.'+(b.type.includes('mp4')?'mp4':'webm');
+async function showClip(){const all=await db('readonly',o=>o.getAll())||(video?[video]:[]);if(open!='VIDEOS'||!all.length)return;
+ free();$('#out').replaceChildren(...all.slice().reverse().flatMap(b=>{const d=document.createElement('button');d.textContent='Download';d.onclick=()=>giveFile(fname(b),b);return[player(b),d]}))}
+const offer=()=>`<div id="offer" style="border:2px solid var(--coin);border-radius:14px;padding:12px;display:grid;gap:8px">${premium?'<b>Premium active: videos have no watermark.</b>':'<b>Remove the watermark: ₹50 for 30 days</b><small>Free videos carry the PressArena 3D watermark.</small><button class="hot" id="buy">Pay ₹50 with UPI / Google Pay</button><small id="paymsg" aria-live="polite"></small>'}</div>`;
+function renderForm(){free();run=false;$('#play').textContent='▶';R$.hidden=false;
+ R$.innerHTML=`<h2>RENDER VIDEO</h2><p>1080p Full HD · 30 FPS · 9:16 vertical</p><label>Length (seconds)<input type="number" id="len" min="5" max="180" value="${opt.len}"></label><input type="range" id="lenr" aria-label="Video length" min="5" max="180" value="${opt.len}">
+ <label>End when the arena explodes<input type="checkbox" id="end"${opt.end?' checked':''}></label><small>Fills the arena with a ball stream and ends 3 s after it explodes (at most 2 minutes).</small>
+ ${offer()}<button class="hot" id="go">RENDER (FREE)</button><button class="back">Back to the Lab</button>`}
+R$.oninput=e=>{const i=e.target.id;if(i=='len'||i=='lenr'){opt.len=+e.target.value;$(i=='len'?'#lenr':'#len').value=opt.len}else if(i)opt[i]=e.target.checked};
+R$.onclick=async e=>{const c=e.target.classList,i=e.target.id;
+ if(i=='buy')buy();
+ if(c.contains('back')){R$.hidden=true;reset()}
+ if(i=='go'||i=='again')i=='go'?render():renderForm();
+ if(i=='stop')cancel=true;
+ if(i=='dl')giveFile(fname(video),video);
+ if(i=='share'){const f=new File([video],fname(video),{type:video.type});try{if(!navigator.canShare?.({files:[f]}))throw 0;await navigator.share({files:[f]})}catch(x){if(x?.name!='AbortError')$('#note').textContent='Sharing is not available here. Use Download file.'}}};
+async function soundTrack(mux,secs,cfg){const rate=48000,o=new OfflineAudioContext(1,Math.ceil(secs*rate),rate);
+ for(const[at,f]of events){const a=o.createOscillator(),v=o.createGain();a.frequency.setValueAtTime(f*(f<150?2:1),at);a.frequency.exponentialRampToValueAtTime(f/2,at+.12);a.type=f<150?'sawtooth':'sine';v.gain.setValueAtTime(set.volume*.2,at);v.gain.exponentialRampToValueAtTime(.001,at+.12);a.connect(v).connect(o.destination);a.start(at);a.stop(at+.13)}
+ const d=(await o.startRendering()).getChannelData(0),enc=new AudioEncoder({output:(c,m)=>mux.addAudioChunk(c,m),error:console.error});enc.configure(cfg);
+ for(let i=0;i<d.length;i+=4800){const part=d.slice(i,i+4800),a=new AudioData({format:'f32',sampleRate:rate,numberOfChannels:1,numberOfFrames:part.length,timestamp:Math.round(i/rate*1e6),data:part});enc.encode(a);a.close()}
+ await enc.flush();enc.close()}
+async function render(){
+ if(!me||busy)return;busy=true;const mark=!await refresh();
+ const W=1080,H=1920,out=document.createElement('canvas');out.width=W;out.height=H;const o=out.getContext('2d');
+ const oldFeed=set.feed;if(opt.end&&!set.feed)set.feed=8;
+ const began=performance.now();opt.len=Math.max(5,Math.min(180,opt.len||22));let total=(opt.end?120:opt.len)*30,n=0;
+ const oldAuto=auto;auto=true;
+ busy=true;cancel=false;events=[];run=true;reset();
+ R$.innerHTML='<h2>RENDERING YOUR VIDEO</h2><progress id="pr" max="100" value="0"></progress><h2 id="pc">0%</h2><p id="info">Loading…</p><small>Made on your device. Keep this tab open.</small><button id="stop">CANCEL</button>';
+ try{
+  let enc,mux,rec,parts=[],codec,audio;
+  if(window.VideoEncoder&&window.Mp4Muxer)for(const[c,m]of[['avc1.640028','avc'],['vp09.00.40.08','vp9']]){
+   const cfg={codec:c,width:W,height:H,bitrate:8e6,framerate:30};if((await VideoEncoder.isConfigSupported(cfg)).supported){codec={cfg,m};break}}
+  if(codec){
+   if(window.AudioEncoder&&set.volume&&!muted)for(const[c,m]of[['mp4a.40.2','aac'],['opus','opus']]){const cfg={codec:c,sampleRate:48000,numberOfChannels:1,bitrate:128000};if((await AudioEncoder.isConfigSupported(cfg)).supported){audio={cfg,m};break}}
+   mux=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),fastStart:'in-memory',video:{codec:codec.m,width:W,height:H,frameRate:30},...(audio&&{audio:{codec:audio.m,sampleRate:48000,numberOfChannels:1}})});
+   enc=new VideoEncoder({output:(c,m)=>mux.addVideoChunk(c,m),error:console.error});enc.configure(codec.cfg)}
+  else{rec=new MediaRecorder(out.captureStream(30),{videoBitsPerSecond:8e6});rec.ondataavailable=x=>parts.push(x.data);rec.start()}
+  for(;n<total&&!cancel;n++){
+   for(let k=0;k<4;k++)step(1/120);draw();
+   o.fillStyle=col('arena');o.fillRect(0,0,W,H);o.drawImage(C,0,290,W,1339);
+   if(mark)stamp(o,W/2,1660);
+   if(enc){const f=new VideoFrame(out,{timestamp:Math.round(n*1e6/30),duration:33333});enc.encode(f,{keyFrame:n%60==0});f.close();while(enc.encodeQueueSize>4)await new Promise(r=>setTimeout(r,5))}
+   else await new Promise(r=>setTimeout(r,33));
+   if(opt.end&&boom&&total==3600)total=Math.min(total,n+91);
+   if(n%5==0){const pc=Math.floor(100*n/total);$('#pr').value=pc;$('#pc').textContent=pc+'%';$('#info').textContent=`Video time ${(n/30).toFixed(1)} s · Frame ${n}/${total} · ${Math.round((n+1)*1000/(performance.now()-began))} render FPS · Balls ${balls.length} · Crushed ${crushed}`;await new Promise(r=>setTimeout(r))}}
+  if(enc){await enc.flush();enc.close();if(!cancel){if(audio)await soundTrack(mux,total/30,audio.cfg);mux.finalize();video=new Blob([mux.target.buffer],{type:'video/mp4'})}}
+  else{await new Promise(r=>{rec.onstop=r;rec.stop()});if(!cancel)video=new Blob(parts,{type:rec.mimeType})}
+  if(cancel){renderForm();if(!me)R$.hidden=true}else{await db('readwrite',s=>s.add(video));const keys=await db('readonly',s=>s.getAllKeys())||[];for(const k of keys.slice(0,-5))await db('readwrite',s=>s.delete(k));
+   R$.innerHTML='<h2>YOUR VIDEO IS READY</h2>'+offer()+'<button class="hot" id="share">SAVE OR SHARE</button><button id="dl">DOWNLOAD FILE</button><button id="again">FREE RENDER AGAIN</button><button class="back">Back to the Lab</button><p id="note"></p>';$('#note').before(player(video))}
+ }catch(x){R$.innerHTML='<h2>Render failed</h2><p id="note"></p><button id="again">Try again</button><button class="back">Back to the Lab</button>';$('#note').textContent=x.message}
+ set.feed=oldFeed;auto=oldAuto;events=null;run=false;busy=false}
+sheet.onclick=e=>{
+ if(e.target.id=='record'){show(open,'');renderForm()}
+ if(e.target.id=='pic')picture();
+ if(e.target.id=='buy')buy();
+};
+// Fill in from Firebase console > Project settings > Your apps.
+const FIREBASE={apiKey:'',authDomain:'',projectId:'',appId:''};
+let fb,me=null,premium=false,until=0;
+const call=(name,data)=>fb.app().functions('asia-south1').httpsCallable(name)(data).then(r=>r.data);
+const note=m=>{$('#hello').textContent=m;const p=$('#paymsg');if(p)p.textContent=m};
+function account(){if(until<=Date.now())premium=false;const box=$('#offer');if(box&&premium&&$('#buy'))box.innerHTML='<b>Premium active. Render again to get a video without the watermark.</b>';const left=Math.ceil((until-Date.now())/864e5),a=$('#avatar');$('#plan').textContent=premium?'PRO':'FREE';
+ a.hidden=!me?.photoURL;if(me?.photoURL)a.src=me.photoURL;note(me?`${me.displayName||me.email} · ${premium?`Premium, ${left} day${left==1?'':'s'} left`:'Free plan'}`:'')}
+setInterval(()=>{if(me&&premium&&until<=Date.now())refresh()},60000);
+document.addEventListener('visibilitychange',()=>{if(me&&!busy&&!document.hidden)refresh()});
+async function refresh(){try{const r=await call('status');premium=r.premium;until=r.until}catch(e){premium=false}account();return premium}
+function lock(on){$('#gate').hidden=!on;for(const e of $('#app').children)if(e.id!='gate')e.inert=on}
+async function start(){lock(true);const msg=$('#gatemsg');
+ $('#google').onclick=()=>msg.textContent='Gmail sign-in is not connected yet. Firebase settings are needed (see SETUP.md).';
+ if(!FIREBASE.apiKey)try{const r=await fetch('/__/firebase/init.json');if(r.ok)Object.assign(FIREBASE,await r.json())}catch(e){}
+ if(!FIREBASE.apiKey){msg.textContent='Sign-in works once this site is deployed to your Firebase project. See SETUP.md.';return}
+ fb=window.firebase;if(!fb){msg.textContent='Could not load sign-in. Check your connection and reload.';return}
+ fb.initializeApp(FIREBASE);
+ const provider=new fb.auth.GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});
+ $('#google').onclick=()=>fb.auth().signInWithPopup(provider).catch(e=>msg.textContent=e.code=='auth/popup-closed-by-user'?'Sign-in cancelled.':'Sign-in failed. Open this page in Chrome itself, not inside another app.');
+ fb.auth().onAuthStateChanged(async u=>{me=u;premium=false;until=0;$('#google').disabled=false;msg.textContent='';
+  if(!u){cancel=true;video=null;free();run=false;R$.hidden=true;sheet.hidden=true;open='';lock(true);return}
+  lock(false);reset();run=true;$('#play').textContent='❚❚';await refresh()})}
+$('#sign').onclick=()=>fb.auth().signOut();
+$('#plan').onclick=()=>show('plan',`<b>Premium: ₹50 for 30 days</b><p>Download videos with no watermark. One-time payment, no auto-renewal.</p><button class="hot" id="buy">${premium?'Add 30 more days':'Pay ₹50'}</button>`);
+async function buy(){if(!fb)return note('Payment is not connected yet, so you have not been charged.');try{
+  if(!window.Razorpay)await new Promise((ok,no)=>{const e=document.createElement('script');e.src='https://checkout.razorpay.com/v1/checkout.js';e.onload=ok;e.onerror=()=>no(Error('Could not load checkout'));document.head.append(e)});
+  const o=await call('createOrder');
+  let failed=false;const checkout=new Razorpay({modal:{ondismiss:()=>{if(!failed)note('Payment cancelled. You were not upgraded.')}},key:o.keyId,order_id:o.orderId,amount:o.amount,currency:'INR',name:'PressArena 3D',description:'Premium, 30 days',prefill:{email:me.email},
+   handler:async r=>{note('Verifying payment…');try{await call('verifyPayment',r);await refresh();if(!premium)note('Payment is being confirmed. Reload in a minute.')}catch(e){note('Could not confirm yet. If you were charged, reload in a minute.')}}});
+  checkout.on('payment.failed',r=>{failed=true;note('Payment failed: '+(r.error?.description||'please try again'))});checkout.open()
+ }catch(e){note('Payment unavailable: '+e.message)}}
+function stamp(o,x,y){o.save();o.globalAlpha=.9;o.translate(x-250,y);o.scale(2,2);
+ for(const[c,d]of[['accent','M2 14l11-6 11 6v13l-11 6-11-6z'],['orange','M22 5l8-4 8 4v9l-8 4-8-4z'],['blue','M22 23l8-4 8 4v10l-8 5-8-5z']]){o.fillStyle=col(c);o.fill(new Path2D(d))}
+ o.restore();o.save();o.fillStyle=col('text');o.font='48px "Russo One",sans-serif';o.textAlign='left';o.fillText('PressArena 3D',x-150,y+55);o.restore()}
+async function picture(){const free=!await refresh(),o=document.createElement('canvas');o.width=C.width;o.height=C.height;const x=o.getContext('2d');x.drawImage(C,0,0);if(free)stamp(x,375,830);o.toBlob(b=>giveFile('pressarena.png',b))}
+$('#make').onclick=()=>renderForm();
+const act=f=>()=>{f();run=true;$('#play').textContent='❚❚'},autoBtn=v=>{auto=v;$('#auto').textContent='Mode: '+(v?'Auto':'Manual');$('#auto').setAttribute('aria-pressed',v)};
+$('#down').onclick=act(()=>{autoBtn(false);press.once=false;press.dir=1});
+$('#up').onclick=act(()=>{autoBtn(false);press.once=false;press.dir=-1});
+$('#auto').onclick=act(()=>autoBtn(!auto));
+$('#once').onclick=act(()=>{autoBtn(false);press.once=true;if(press.p)press.dir=-1});
+$('#preset').onclick=act(()=>{autoBtn(false);press.once=false;press.dir=press.p?-1:0;for(const b of balls)if(b.cap||b.load){b.cap=b.load=false;b.out=true;b.vx=260}});
+$('#menu').onclick=()=>show('menu',`<button onclick="document.querySelector('#home').hidden=false">Home</button><b>How to play</b><p>Press ▶ and watch the jaws crush balls. Change the seed for a new layout. Crushed this round: ${crushed}.</p>`);
+$('#play').onclick=()=>{run=!run;$('#play').textContent=run?'❚❚':'▶'};
+$('#reset').onclick=$('#seed').onchange=()=>{run=false;$('#play').textContent='▶';reset()};
+$('#shuffle').onclick=()=>{$('#seed').value=Math.floor(Math.random()*2147483647);$('#reset').onclick()};
+$('#save').onclick=renderForm;
+const enter=()=>$('#home').hidden=true;
+$('#demo').onclick=()=>{enter();if(!run)$('#play').click()};
+$('#create').onclick=()=>{enter();if(open!='MACHINE')document.querySelector('[data-t=MACHINE]').click()};
+const shows={'Classic red press':{feed:0,balls:0,size:22,gravity:0},'Ball rain':{feed:6,size:14,gravity:600},'Rapid fire':{feed:20,size:12,gravity:300,speed:2},'Big and heavy':{feed:0,balls:20,size:32,gravity:1000}};
+$('#showroom').onclick=()=>{const d=$('#presets');d.hidden=false;d.style.display='grid';d.style.gap='10px';d.replaceChildren(...Object.entries(shows).map(([n,v])=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{Object.assign(set,{speed:2.5},v);keep('pa-set5',set);reset();enter();if(!run)$('#play').click()};return b}))};
+$('#mute').onclick=e=>{muted=!muted;e.currentTarget.textContent=muted?'🔇':'🔊'};
+$('#hide').onclick=()=>['#banner','#bar','#stats','#press'].forEach(s=>$(s).style.display=$(s).style.display?'':'none');
+const begin=m=>{me={uid:'guest',displayName:m};lock(false);account();reset();run=true;$('#play').textContent='❚❚'};
+$('#enter').onclick=()=>{const m=$('#gmail').value.trim().toLowerCase();if(!/^[a-z0-9.+_-]+@gmail\.com$/.test(m)){$('#gatemsg').textContent='Enter a valid Gmail ID, like name@gmail.com';return}keep('pa-gmail',m);begin(m)};
+$('#plan').hidden=true;$('#sign').onclick=()=>{keep('pa-gmail','');me=null;run=false;sheet.hidden=true;open='';lock(true)};
+reset();lock(true);$('#gmail').value=load('pa-gmail','');
+requestAnimationFrame(n=>{last=n;loop(n)});
+</script>
+</body>
+</html>
